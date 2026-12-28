@@ -81,10 +81,10 @@ export default async function metaFetcher(url: string): Promise<Metadata> {
 
 	// Socials
 	const fetchSocials = () => {
-		const opengraphArray = head.find('meta[property]');
+		const opengraphArray = head.find('meta[property], meta[name^="twitter:"]');
 		const opengraph: Record<string, string | undefined> = {};
 		opengraphArray.each((_, element) => {
-			const property = $(element).attr('property');
+			const property = $(element).attr('property') || $(element).attr('name');
 			const content = $(element).attr('content');
 			if (property?.includes('twitter') && !property?.includes('card')) {
 				opengraph[property] = content;
@@ -108,7 +108,7 @@ export default async function metaFetcher(url: string): Promise<Metadata> {
 				(rel?.includes('icon') || rel?.includes('apple-touch-startup-image'))
 			) {
 				const validUri = formatUri(finalUrl, href);
-				favicons.push(validUri);
+				if (validUri) favicons.push(validUri);
 			}
 		});
 		return [...new Set(favicons)];

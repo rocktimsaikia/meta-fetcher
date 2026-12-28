@@ -1,16 +1,13 @@
-const isValid = (path: string): boolean =>
-	path.startsWith('http') || path.startsWith('https');
-
 /**
- * Prefix the site host to the relative favicon paths
- * @param host | website host
- * @param path | favicon relative path
+ * Resolve an icon against the final URL of the page, including redirects.
  */
-const createValidUri = (host: string, path: string): string => {
-	if (isValid(path)) return path;
-
-	const updatedPath = path.replace('/', '');
-	return `${host}${updatedPath}`;
+const createValidUri = (pageUrl: string, path: string): string | undefined => {
+	try {
+		return new URL(path, pageUrl).href;
+	} catch {
+		// A malformed icon should not prevent reading the rest of the head.
+		return undefined;
+	}
 };
 
 export default createValidUri;
