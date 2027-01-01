@@ -25,6 +25,24 @@ let baseUrl;
 test.before(async () => {
 	server = http.createServer((req, res) => {
 		res.setHeader('content-type', 'text/html');
+		if (req.url === '/redirect') {
+			res.writeHead(302, { location: '/blog/post' });
+			res.end();
+			return;
+		}
+		if (req.url === '/blog/post') {
+			res.end(`<html><head>
+				<meta name="twitter:site" content="@site" />
+				<meta name="twitter:creator" content="@author" />
+				<meta name="twitter:card" content="summary" />
+				<link rel="icon" href="/favicon.ico" />
+				<link rel="apple-touch-icon" href="//cdn.example.com/touch.png" />
+				<link rel="icon" href="img/icon.png" />
+				<link rel="icon" href="../favicon.ico" />
+				<link rel="icon" href="http://[" />
+			</head></html>`);
+			return;
+		}
 		if (req.url === '/endless') {
 			// Send the head, then keep the connection open without ever ending
 			// the body. metaFetcher must resolve anyway.
@@ -59,4 +77,21 @@ test('it should contain the meta-data properties', async (t) => {
 test('it should resolve without downloading the full body', async (t) => {
 	const response = await metaFetcher(`${baseUrl}endless`);
 	t.is(response.metadata.title, 'Test Site');
+});
+
+test('resolves icons against the final page URL after redirects', async (t) => {
+	const response = await metaFetcher(`${baseUrl}redirect`);
+	t.deepEqual(response.favicons, [
+		`${baseUrl}favicon.ico`,
+		'http://cdn.example.com/touch.png',
+		`${baseUrl}blog/img/icon.png`,
+	]);
+});
+
+test('reads Twitter names and excludes the card type', async (t) => {
+	const response = await metaFetcher(`${baseUrl}blog/post`);
+	t.deepEqual(response.socials, {
+		'twitter:site': '@site',
+		'twitter:creator': '@author',
+	});
 });
